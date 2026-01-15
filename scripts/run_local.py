@@ -10,29 +10,24 @@ Your chore task will ask you to design a clearer, more reusable build/run
 entry point instead of extending this script further.
 """
 
-import os
 import subprocess
 import sys
+from pathlib import Path
+
+from app.utils import project_root, default_data_path, get_build_output_dir, ensure_dir
 
 
 def main() -> int:
-    # Very naive current working directory assumption.
-    project_root = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.dirname(project_root)
+    root = project_root()
 
-    # Hacky attempt to "prepare" the project by creating a build directory.
-    build_dir = os.path.join(project_root, "build_artifacts")
-    if not os.path.isdir(build_dir):
-        os.makedirs(build_dir)
+    # Prepare build directory (lightweight, no compilation here).
+    build_dir = ensure_dir(get_build_output_dir({}))
 
-    # Hard-coded data path; this breaks easily if run from another folder.
-    data_csv = os.path.join(project_root, "data", "sample_numbers.csv")
+    data_csv = default_data_path()
 
-    cmd = [sys.executable, "-m", "app.main", data_csv]
+    cmd = [sys.executable, "-m", "app.main", str(data_csv)]
     print("Running:", " ".join(cmd))
-    # This will fail if cwd is not the project root, because app/main is
-    # imported as a module.
-    proc = subprocess.run(cmd, cwd=project_root)
+    proc = subprocess.run(cmd, cwd=root)
     return proc.returncode
 
 
