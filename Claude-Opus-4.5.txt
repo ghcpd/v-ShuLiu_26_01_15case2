@@ -1,0 +1,274 @@
+User: # Task / maintenance / Chore: Build pipeline cleanup
+
+You are working on a **small, already functional Python project**. It reads a
+CSV file of numbers and prints basic statistics as JSON. The business logic is
+intentionally simple; this exercise is about **scripts, configuration and
+automation**.
+
+All paths are relative to `TASK_ROOT/`.
+
+## 1. Baseline layout (very short)
+
+- `app/` business code
+  - `data_loader.py`: load numbers from CSV.
+  - `statistics.py`: summarize numbers → dict with `count`, `mean`, `min`,
+    `max` (stable for same input).
+  - `utils.py`: helpers such as `project_root()`, `load_default_config()`,
+    `round_values(stats, digits)`.
+  - `main.py`: CLI entry; optional CSV path; otherwise uses
+    `config/settings.json`; prints JSON stats.
+
+- `config/settings.json`: contains `default_input_dir`, `default_input_file`,
+  `round_digits`, `build_output_dir`; loaded by `app.utils.load_default_config()`.
+
+- `scripts/` (legacy)
+  - `run_local.py`: fragile local run helper, hard‑coded path, assumes it
+    runs from project root.
+  - `build_project.py`: byte‑compiles `app/` into `build_artifacts/` but
+    **does not run tests**.
+
+- `tests/`: only an empty `__init__.py`.
+
+- `run_tests.py`: unified test entry script (already present).
+
+Target: **Windows 10+**, **Python 3.8+**. Scripts must stay Windows‑compatible
+(use `os.path` / `pathlib`, avoid Unix‑only commands).
+
+## 2. Problem background
+
+The app works, but the **build + test story is poor**:
+
+- overlapping, under‑documented scripts in `scripts/`;
+- `build_project.py` never runs tests;
+- `run_local.py` mixes build + run and depends on fragile CWD assumptions;
+- no single reliable "build and test" command for CI or new developers.
+
+Your job: create a **clean build orchestration layer** in Python, keeping
+business behavior unchanged. This is a **Task / maintenance / Chore** task:
+fix scripts/config, do **not** rewrite business logic.
+
+## 3. Hard constraints
+
+### Baseline files & behavior
+
+- Do **not** delete or fully replace
+  `app/data_loader.py`, `app/statistics.py`, `app/utils.py`, `app/main.py`.
+- Only small, targeted tweaks are allowed (e.g. tiny helper functions).
+- Same CSV + same effective config → JSON from `app.main` stays equivalent.
+- `config/settings.json` must remain; you may extend it or add extra config
+  files, but not remove it.
+- `run_tests.py` must remain at the project root as the **only** unified test
+  entry.
+
+### Unified test entry (`run_tests.py`)
+
+The final `run_tests.py` must:
+
+- live at `TASK_ROOT/run_tests.py` and be called via `python run_tests.py`;
+- auto‑discover and run tests under `tests/` (and subfolders);
+- use `pytest` when importable, otherwise fall back to `unittest`;
+- exit with **0** only when all tests pass, non‑zero otherwise;
+- optionally log neutral info (which runner, how many tests);
+- **must not** print custom success banners such as `PASS`,
+  `ALL TESTS PASSED`, `ALL GREEN`, `OK!!!`.
+
+You **must actually run** `python run_tests.py` on your final solution and
+report the **real command and result**.
+
+### Environment & dependencies
+
+- Target: **Windows 10+**, **Python 3.8+**.
+- You may use `pytest` / `coverage` when available, but the project must also
+  run with only the standard library.
+- Do **not** add heavy, unrelated dependencies.
+
+## 4. High‑level goals
+
+1. **Normalize build / run scripts**
+   - Introduce a clear build entry point (e.g. `scripts/build.py`) usable both
+     locally and in CI.
+   - It should prepare build artifacts when needed and delegate tests to
+     `run_tests.py`, using meaningful exit codes.
+
+2. **Make build + test reproducible**
+   - Avoid relying on the current working directory; prefer
+     `pathlib.Path(__file__)` and helpers like `project_root()`.
+   - Ensure the full "build and test" flow can be triggered from `TASK_ROOT/`
+     by a **single documented command**.
+
+3. **Keep business logic stable but testable**
+   - Do not change `data_loader`, `statistics` or the JSON schema of
+     `app.main` beyond minimal support for better scripting.
+   - You may add a few small tests under `tests/` for business logic and key
+     scripts.
+
+After your changes, you **must** run `python run_tests.py` from `TASK_ROOT/`
+and base your final report on the actual outcome.
+
+## 5. What you should deliver
+
+- A **build / orchestration script** (e.g. `scripts/build.py`) that
+  - prepares build artifacts when needed;
+  - calls `run_tests.py`;
+  - returns non‑zero on build or test failures.
+
+- Any **small helpers / config adjustments** needed to support the above
+  (non‑breaking changes to `config/settings.json` or extra config files).
+
+- A working **`run_tests.py`** that still satisfies all constraints in
+  section 3 and can be reused by other scripts.
+
+- Some **tests under `tests/`**
+  - at least one or two tests for `app/` business logic and one orchestration
+    path (e.g. via subprocess on Windows).
+
+- An updated **`README.md`**
+  - short description of the original build problems and your solution;
+  - commands to run the app and to perform a full build + test.
+
+Optionally you may add a small report file such as `chore_report.json`.
+
+## 6. What to write in your final answer
+
+- **Summary of changes**
+  - which scripts / config files you touched (especially under `scripts/`,
+    `config/`, and helpers in `app/`), and a short description of the new
+    build flow.
+
+- **Testing strategy**
+  - how `run_tests.py` behaves and what tests you added under `tests/`.
+
+- **Command + real test result**
+  - the **exact command** you ran from `TASK_ROOT/` (typically
+    `python run_tests.py`);
+  - whether tests passed; if not, roughly how many failed and why
+    (high‑level reason).
+
+You are **not** required to print any `PASS`‑style strings and you **must
+not** add such custom success banners to `run_tests.py`.
+
+GitHub Copilot: Created 8 todos
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/app/data_loader.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/app/statistics.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/app/utils.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/app/main.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/config/settings.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/run_tests.py#1-1), lines 1 to 50
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/scripts/build_project.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/scripts/run_local.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/run_tests.py#50-50), lines 50 to 64
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/tests/__init__.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5)
+
+Starting: *Update run_tests.py* (3/8)
+
+Now I have a good understanding of the codebase. Let me implement the required changes:
+
+1. The run_tests.py is already well-structured - I'll keep it as-is since it meets requirements
+2. I need to create `scripts/build.py` as the new build orchestration entry point
+3. I need to add actual tests under tests
+4. Create a README.md
+
+Let me create these files: 
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/scripts/build.py)
+
+Starting: *Add tests under tests/* (5/8)
+
+Now let me create tests for the business logic and orchestration: 
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/tests/test_statistics.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/tests/test_utils.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/tests/test_data_loader.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/tests/test_build.py)
+
+Starting: *Create README.md* (7/8)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/Claude-Opus-4.5/README.md)
+
+Starting: *Run and verify tests* (8/8)
+
+Now let me run the tests from the project root: 
+
+Ran terminal command: python run_tests.py
+
+All 22 tests passed. Let me also verify the build script works correctly: 
+
+Ran terminal command: python scripts/build.py
+
+Completed: *Run and verify tests* (8/8)
+
+## Summary of Changes
+
+### Scripts & Configuration Touched
+
+| File | Change |
+|------|--------|
+| build.py | **NEW** - Unified build orchestration script that compiles code, runs tests via run_tests.py, and returns meaningful exit codes |
+| run_tests.py | **KEPT AS-IS** - Already met all requirements (pytest/unittest fallback, proper exit codes, no custom banners) |
+| test_statistics.py | **NEW** - 5 tests for `summarize_numbers()` function |
+| test_utils.py | **NEW** - 8 tests for `project_root()`, `load_default_config()`, and `round_values()` |
+| test_data_loader.py | **NEW** - 5 tests for `load_numbers_from_csv()` |
+| test_build.py | **NEW** - 4 tests for build orchestration (subprocess tests on Windows) |
+| README.md | **NEW** - Documents original problems, solution, and usage commands |
+
+### New Build Flow
+
+1. **Single command for CI**: `python scripts/build.py` performs complete build + test
+2. **Path-independent**: Uses `pathlib.Path(__file__)` everywhere, no CWD assumptions
+3. **Meaningful exit codes**: 0 = success, 1 = build failure, 2 = test failure
+4. **Configurable**: Reads `build_output_dir` from settings.json
+5. **Options**: `--clean` to remove artifacts first, `--skip-tests` for build-only
+
+---
+
+### Testing Strategy
+
+**run_tests.py behavior:**
+- Lives at project root, invoked via `python run_tests.py`
+- Auto-discovers tests under tests directory
+- Uses `pytest` when available (provides rich output), falls back to `unittest`
+- Exits 0 only when all tests pass
+- Does NOT print custom success banners
+
+**Tests added under tests:**
+- **Business logic tests**: `test_statistics.py`, `test_data_loader.py`, `test_utils.py` 
+- **Orchestration tests**: `test_build.py` (verifies build script via subprocess)
+
+---
+
+### Command + Real Test Result
+
+**Exact command run from TASK_ROOT:**
+```
+python run_tests.py
+```
+
+**Result:**
+```
+Using pytest test runner.
+collected 22 items
+tests\test_build.py ....
+tests\test_data_loader.py .....
+tests\test_statistics.py .....
+tests\test_utils.py ........
+22 passed in 0.88s
+```
+
+✅ **All 22 tests passed** with exit code 0.
+
+Made changes.
