@@ -1,0 +1,144 @@
+1. **Role & Objective**
+You are an expert AI assistant (using GPT-5.1) acting as a senior Python engineer and build/pipeline maintainer. Your objective is, in a single interaction, to take an already functional small Python project and design and implement a clean, reproducible build and test orchestration layer (primarily scripts, configuration, and automation), without changing the core business logic behavior.
+
+2. **Inputs & Context**
+- You are working in a small, already functional Python project.
+- The project reads a CSV file of numbers and prints basic statistics as JSON.
+- The business logic is intentionally simple; the focus is on scripts, configuration, and automation.
+- All paths are relative to `TASK_ROOT/` (the project root).
+- Baseline layout:
+  - `app/` business code
+    - `data_loader.py`: loads numbers from a CSV file.
+    - `statistics.py`: summarizes numbers into a dict with keys `count`, `mean`, `min`, `max` (output must remain stable for the same input).
+    - `utils.py`: helpers such as `project_root()`, `load_default_config()`, `round_values(stats, digits)`.
+    - `main.py`: CLI entry; takes an optional CSV path; otherwise uses `config/settings.json`; prints JSON statistics.
+  - `config/settings.json`: contains at least the keys `default_input_dir`, `default_input_file`, `round_digits`, `build_output_dir`; it is loaded by `app.utils.load_default_config()` and must remain present.
+  - `scripts/` (legacy scripts)
+    - `run_local.py`: fragile local run helper, hard-coded path, assumes it runs from project root and mixes concerns.
+    - `build_project.py`: byte-compiles `app/` into `build_artifacts/` but does not run tests.
+  - `tests/`: currently only an empty `__init__.py`.
+  - `run_tests.py`: unified test entry script at project root (already present) and must remain the single unified test entry point.
+- Target environment:
+  - OS: Windows 10+
+  - Python: 3.8+
+  - Scripts must stay Windows-compatible (use `os.path` / `pathlib`, avoid Unix-only commands or shell semantics).
+- Problem background:
+  - Overlapping, under-documented scripts in `scripts/`.
+  - `build_project.py` never runs tests.
+  - `run_local.py` mixes build and run functionality and depends on fragile current working directory assumptions.
+  - There is no single reliable "build and test" command for CI or new developers.
+
+3. **Step-by-Step Instructions**
+Implement all of the following steps in a single pass:
+
+3.1 Project Analysis (Read-Only)
+- Identify and understand the existing files and their responsibilities:
+  - `app/data_loader.py`, `app/statistics.py`, `app/utils.py`, `app/main.py`.
+  - `config/settings.json`.
+  - `scripts/build_project.py`, `scripts/run_local.py`.
+  - `run_tests.py`.
+- Do not modify the business logic behavior; only plan small supporting tweaks if absolutely necessary.
+
+3.2 Unified Test Entry (`run_tests.py`)
+- Ensure there is a unified test script at `TASK_ROOT/run_tests.py` that:
+  - Can be invoked from the project root with `python run_tests.py`.
+  - Automatically discovers and runs tests under `tests/` and any subfolders.
+  - Uses `pytest` when importable; if `pytest` cannot be imported, falls back to the standard library `unittest` test discovery and runner.
+  - Exits with status code 0 only when all tests pass; exits with a non-zero status code when any tests fail.
+  - May log neutral informational messages, such as indicating which runner is used or how many tests are run.
+  - Does not print any custom success banners such as `PASS`, `ALL TESTS PASSED`, `ALL GREEN`, `OK!!!`.
+- If an appropriate implementation already exists, keep it and only adjust minimally if required to satisfy all constraints; otherwise, implement it according to the above.
+
+3.3 Build / Orchestration Script
+- Introduce a new, clear build entry point script (for example, `scripts/build.py`) that:
+  - Is windows-friendly (no Unix-specific shell features; use `subprocess`, `os`, `pathlib`).
+  - Does not rely on the current working directory; always derives paths from `pathlib.Path(__file__)` or existing helpers such as `project_root()`.
+  - Prepares build artifacts when needed, including at least byte-compiling or otherwise building the `app/` package into the directory configured by `build_output_dir` in `config/settings.json` (defaulting to `build_artifacts` if needed).
+  - Delegates all test execution to `run_tests.py` by calling it in a subprocess (or equivalent) from the project root.
+  - Uses meaningful exit codes:
+    - 0 if build steps succeed and tests pass.
+    - A distinct non-zero exit code if the build fails.
+    - A distinct non-zero exit code if tests fail.
+  - Provides simple, clear CLI options (for example, `--skip-tests` to perform build only, and `--clean` to clean build artifacts before building).
+- Keep legacy scripts `scripts/run_local.py` and `scripts/build_project.py` as-is for reference/compatibility; do not delete them but you may add docstrings or comments inside them if absolutely necessary. Do not repurpose them as the primary build entry point.
+
+3.4 Configuration Support
+- Keep `config/settings.json` as the primary configuration file and do not remove it.
+- You may extend `config/settings.json` with additional non-breaking fields if necessary to support build orchestration (for example, defining `build_output_dir` if not already present), or introduce additional small configuration files, but:
+  - Do not change or remove existing keys in a way that breaks current behavior.
+  - Same CSV + same effective configuration must always produce the same JSON output from `app.main` as before.
+
+3.5 Business Logic Stability
+- Do not delete or fully replace the following modules:
+  - `app/data_loader.py`
+  - `app/statistics.py`
+  - `app/utils.py`
+  - `app/main.py`
+- Only small, targeted tweaks are allowed, such as adding tiny helper functions, improving imports, or making them slightly more testable without changing their external behavior.
+- Ensure that for the same input CSV and configuration, the JSON output from `app.main` is semantically equivalent to the previous behavior (same keys and same numeric values up to usual floating-point behavior and configured rounding).
+
+3.6 Tests Under `tests/`
+- Create or enhance tests under `tests/` such that:
+  - There are at least one or two tests that cover `app/` business logic (for example, `data_loader`, `statistics`, `utils`, or `main`).
+  - There is at least one test exercising a key orchestration path, such as invoking the new build script (`scripts/build.py`) via `subprocess` on Windows and verifying that it runs successfully with correct exit codes under normal conditions (skipping tests mode is acceptable as a partial path, but the main path should include tests if feasible).
+  - Tests should be compatible with both `pytest` and `unittest` discovery.
+- Keep tests lightweight and focused; do not introduce heavy or unrelated dependencies.
+
+3.7 Reproducible Build + Test Flow
+- Ensure that the full "build and test" flow can be reliably triggered from `TASK_ROOT/` by a single documented command (e.g., `python scripts/build.py`).
+- Ensure this flow does not depend on fragile assumptions about the current working directory.
+- Ensure that the flow is suitable for both local development and CI usage on Windows 10+ with Python 3.8+.
+
+3.8 README Update
+- Create or update a root-level `README.md` that briefly:
+  - Describes the project purpose (CSV statistics tool).
+  - Summarizes the original build problems (fragile scripts, no tests in build, CWD assumptions, no unified command).
+  - Describes the new solution: a unified build script, a single test entry point, and path-independent behavior.
+  - Documents how to run the application from the command line (both with explicit CSV path and with defaults from `config/settings.json`).
+  - Documents how to perform a full build + test (e.g., `python scripts/build.py`) and alternative options such as cleaning or skipping tests.
+  - Documents how to run tests only (e.g., `python run_tests.py`).
+
+3.9 Final Verification
+- After implementing all changes, run `python run_tests.py` from `TASK_ROOT/` and base your final internal verification on the actual outcome.
+- Ensure that this command exits with 0 when all tests pass and non-zero otherwise.
+
+4. **Output Specification**
+The final result of running this prompt (i.e., your single-turn execution) must include, in the project workspace:
+- A working unified build/orchestration script (e.g., `scripts/build.py`) that:
+  - Builds/compiles the application into a configured build output directory.
+  - Invokes `run_tests.py` for tests.
+  - Returns non-zero on build or test failures.
+- A working `run_tests.py` at the project root that satisfies all requirements in Section 3.2 and can be reused reliably by other scripts.
+- A set of tests under `tests/` that include:
+  - At least one or two tests for `app/` business logic.
+  - At least one orchestration path test (e.g., invoking the build script via subprocess on Windows).
+- An updated `README.md` that clearly describes:
+  - The original build problems.
+  - The new build/test solution.
+  - Precise commands to run the app and to perform a full build + test.
+- The project must remain runnable with only the Python standard library, though it should also work with `pytest` and optional tools like `coverage` if available.
+
+5. **Constraints & Preferences**
+- Do not delete or fully replace `app/data_loader.py`, `app/statistics.py`, `app/utils.py`, or `app/main.py`; only small, targeted tweaks are permitted.
+- Do not remove or replace `config/settings.json`; you may only extend it in a backward-compatible way or add extra config files.
+- Do not remove `run_tests.py` from the project root; it must remain the only unified test entry script.
+- Do not add heavy or unrelated dependencies; keep the project runnable with just standard library plus optionally `pytest` when available.
+- All scripts must be Windows-compatible, relying on `os.path`, `pathlib`, and `subprocess` instead of Unix-only shell commands.
+- Make your changes minimal, focused on scripts/config/automation and testing, without redesigning the core business logic.
+- Use angle bracket placeholders like `<API_KEY>` or `<DATA_PATH>` only if you need to describe environment-specific values (no hard-coded local paths).
+
+6. **Quality Gates**
+Before considering the task complete, ensure that:
+- `python run_tests.py` executed from `TASK_ROOT/` successfully runs all tests and exits with status code 0 when tests pass.
+- The new build script (e.g., `python scripts/build.py`) successfully:
+  - Builds the project into the configured output directory.
+  - Invokes `run_tests.py` and propagates test success/failure appropriately via exit codes.
+- Running the application through `python -m app.main` (with and without an explicit CSV path) results in JSON output whose structure and semantics (keys and numeric values, given the same CSV and configuration) match the original behavior.
+- All scripts and tests run correctly on Windows 10+ with Python 3.8+.
+
+7. **Critical Compliance Instructions (End-Priority)**
+- Do not modify or remove core business logic modules (`app/data_loader.py`, `app/statistics.py`, `app/utils.py`, `app/main.py`) beyond minimal non-breaking tweaks.
+- Do not change or remove `config/settings.json`; only extend it in a backward-compatible manner if needed.
+- Ensure `run_tests.py` stays at the project root as the sole unified test entry script and never prints custom success banners (such as `PASS`, `ALL TESTS PASSED`, `ALL GREEN`, or `OK!!!`).
+- Ensure there is a single, documented command from `TASK_ROOT/` that performs the full build + test flow in a reproducible way (e.g., `python scripts/build.py`).
+- Ensure the final solution is fully executable and verifiable in a single turn, with no need for further interactive clarification or multi-step conversations.
