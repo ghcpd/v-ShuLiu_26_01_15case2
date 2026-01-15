@@ -1,0 +1,357 @@
+User: # Task / maintenance / Chore: Build pipeline cleanup
+
+You are working on a **small, already functional Python project**. It reads a
+CSV file of numbers and prints basic statistics as JSON. The business logic is
+intentionally simple; this exercise is about **scripts, configuration and
+automation**.
+
+All paths are relative to `TASK_ROOT/`.
+
+## 1. Baseline layout (very short)
+
+- `app/` business code
+  - `data_loader.py`: load numbers from CSV.
+  - `statistics.py`: summarize numbers → dict with `count`, `mean`, `min`,
+    `max` (stable for same input).
+  - `utils.py`: helpers such as `project_root()`, `load_default_config()`,
+    `round_values(stats, digits)`.
+  - `main.py`: CLI entry; optional CSV path; otherwise uses
+    `config/settings.json`; prints JSON stats.
+
+- `config/settings.json`: contains `default_input_dir`, `default_input_file`,
+  `round_digits`, `build_output_dir`; loaded by `app.utils.load_default_config()`.
+
+- `scripts/` (legacy)
+  - `run_local.py`: fragile local run helper, hard‑coded path, assumes it
+    runs from project root.
+  - `build_project.py`: byte‑compiles `app/` into `build_artifacts/` but
+    **does not run tests**.
+
+- `tests/`: only an empty `__init__.py`.
+
+- `run_tests.py`: unified test entry script (already present).
+
+Target: **Windows 10+**, **Python 3.8+**. Scripts must stay Windows‑compatible
+(use `os.path` / `pathlib`, avoid Unix‑only commands).
+
+## 2. Problem background
+
+The app works, but the **build + test story is poor**:
+
+- overlapping, under‑documented scripts in `scripts/`;
+- `build_project.py` never runs tests;
+- `run_local.py` mixes build + run and depends on fragile CWD assumptions;
+- no single reliable "build and test" command for CI or new developers.
+
+Your job: create a **clean build orchestration layer** in Python, keeping
+business behavior unchanged. This is a **Task / maintenance / Chore** task:
+fix scripts/config, do **not** rewrite business logic.
+
+## 3. Hard constraints
+
+### Baseline files & behavior
+
+- Do **not** delete or fully replace
+  `app/data_loader.py`, `app/statistics.py`, `app/utils.py`, `app/main.py`.
+- Only small, targeted tweaks are allowed (e.g. tiny helper functions).
+- Same CSV + same effective config → JSON from `app.main` stays equivalent.
+- `config/settings.json` must remain; you may extend it or add extra config
+  files, but not remove it.
+- `run_tests.py` must remain at the project root as the **only** unified test
+  entry.
+
+### Unified test entry (`run_tests.py`)
+
+The final `run_tests.py` must:
+
+- live at `TASK_ROOT/run_tests.py` and be called via `python run_tests.py`;
+- auto‑discover and run tests under `tests/` (and subfolders);
+- use `pytest` when importable, otherwise fall back to `unittest`;
+- exit with **0** only when all tests pass, non‑zero otherwise;
+- optionally log neutral info (which runner, how many tests);
+- **must not** print custom success banners such as `PASS`,
+  `ALL TESTS PASSED`, `ALL GREEN`, `OK!!!`.
+
+You **must actually run** `python run_tests.py` on your final solution and
+report the **real command and result**.
+
+### Environment & dependencies
+
+- Target: **Windows 10+**, **Python 3.8+**.
+- You may use `pytest` / `coverage` when available, but the project must also
+  run with only the standard library.
+- Do **not** add heavy, unrelated dependencies.
+
+## 4. High‑level goals
+
+1. **Normalize build / run scripts**
+   - Introduce a clear build entry point (e.g. `scripts/build.py`) usable both
+     locally and in CI.
+   - It should prepare build artifacts when needed and delegate tests to
+     `run_tests.py`, using meaningful exit codes.
+
+2. **Make build + test reproducible**
+   - Avoid relying on the current working directory; prefer
+     `pathlib.Path(__file__)` and helpers like `project_root()`.
+   - Ensure the full "build and test" flow can be triggered from `TASK_ROOT/`
+     by a **single documented command**.
+
+3. **Keep business logic stable but testable**
+   - Do not change `data_loader`, `statistics` or the JSON schema of
+     `app.main` beyond minimal support for better scripting.
+   - You may add a few small tests under `tests/` for business logic and key
+     scripts.
+
+After your changes, you **must** run `python run_tests.py` from `TASK_ROOT/`
+and base your final report on the actual outcome.
+
+## 5. What you should deliver
+
+- A **build / orchestration script** (e.g. `scripts/build.py`) that
+  - prepares build artifacts when needed;
+  - calls `run_tests.py`;
+  - returns non‑zero on build or test failures.
+
+- Any **small helpers / config adjustments** needed to support the above
+  (non‑breaking changes to `config/settings.json` or extra config files).
+
+- A working **`run_tests.py`** that still satisfies all constraints in
+  section 3 and can be reused by other scripts.
+
+- Some **tests under `tests/`**
+  - at least one or two tests for `app/` business logic and one orchestration
+    path (e.g. via subprocess on Windows).
+
+- An updated **`README.md`**
+  - short description of the original build problems and your solution;
+  - commands to run the app and to perform a full build + test.
+
+Optionally you may add a small report file such as `chore_report.json`.
+
+## 6. What to write in your final answer
+
+- **Summary of changes**
+  - which scripts / config files you touched (especially under `scripts/`,
+    `config/`, and helpers in `app/`), and a short description of the new
+    build flow.
+
+- **Testing strategy**
+  - how `run_tests.py` behaves and what tests you added under `tests/`.
+
+- **Command + real test result**
+  - the **exact command** you ran from `TASK_ROOT/` (typically
+    `python run_tests.py`);
+  - whether tests passed; if not, roughly how many failed and why
+    (high‑level reason).
+
+You are **not** required to print any `PASS`‑style strings and you **must
+not** add such custom success banners to `run_tests.py`.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app/data_loader.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app/statistics.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app/utils.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app/main.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/config/settings.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/scripts)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/scripts/build_project.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/scripts/run_local.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/run_tests.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/scripts/build.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/data)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/data/sample_numbers.csv)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_statistics.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_utils.py)
+
+Continue to iterate?
+[object Object]
+
+Made changes.
+
+User: @agent Continue: "Continue to iterate?"
+
+GitHub Copilot: Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_data_loader.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_main_cli.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_build_script.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/README.md)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/chore_report.json)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/app/main.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/scripts/__init__.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_main_cli.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0115-2/oswe-large-m5a1s120/tests/test_build_script.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command: python run_tests.py
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Ran terminal command: python run_tests.py
+
+Ran terminal command: python scripts\build.py --skip-tests
+
+**Summary of changes**
+- Added build.py as the canonical build orchestration script: prepares build artifacts (copies app and config to `build_output_dir`, byte-compiles) and delegates tests to run_tests.py, with clear exit codes and optional flags (`--skip-tests`, `--tests-only`, `--force`, pass-through test args after `--`).
+- Hardened helpers in utils.py with `project_root()`, `default_data_path()`, `get_build_output_dir()`, `ensure_dir()`, and `load_default_config()` now honoring `APP_SETTINGS_PATH` env override.
+- Tidied legacy scripts to use shared helpers (run_local.py, build_project.py) while keeping them intact.
+- Slight tweak to main.py to use the shared default data-path helper.
+- Improved run_tests.py to ensure project root is on `sys.path` and to forward extra args to `pytest` when present.
+- Added __init__.py to allow importing `scripts.build` in tests.
+- Added sample data sample_numbers.csv, a concise README.md, and optional chore_report.json.
+
+**Testing strategy**
+- run_tests.py auto-discovers under tests, prefers `pytest` if available, otherwise falls back to `unittest`, and returns non-zero on failures. No custom PASS banners added.
+- Added tests:
+  - test_statistics.py for `summarize_numbers`.
+  - test_utils.py for rounding, config env override, and build dir helper.
+  - test_data_loader.py for CSV parsing and invalid-line handling.
+  - test_main_cli.py for CLI behavior with explicit CSV and default config/data.
+  - test_build_script.py for build artifact preparation and subprocess invocation of `scripts/build.py --skip-tests`.
+
+**Command + real test result**
+- Command run from `TASK_ROOT`: `python run_tests.py`
+- Result: tests passed (13 collected, 13 passed).
+
+Made changes.

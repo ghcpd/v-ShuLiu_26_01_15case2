@@ -17,12 +17,18 @@ from __future__ import annotations
 import compileall
 from pathlib import Path
 
+from app.utils import get_build_output_dir, ensure_dir, project_root
+
 
 def build() -> bool:
-    root = Path(__file__).resolve().parents[1]
+    """
+    Legacy build helper: byte-compile the ``app/`` package in-place.
+
+    For a fuller build + test pipeline, prefer ``scripts/build.py``.
+    """
+    root = project_root()
     app_dir = root / "app"
-    build_dir = root / "build_artifacts"
-    build_dir.mkdir(exist_ok=True)
+    build_dir = ensure_dir(get_build_output_dir({}))
 
     # Very naive "build": just byte-compile the app package.
     success = compileall.compile_dir(str(app_dir), force=True, quiet=1)

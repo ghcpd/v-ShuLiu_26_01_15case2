@@ -6,7 +6,7 @@ import json
 
 from .data_loader import load_numbers_from_csv
 from .statistics import summarize_numbers
-from .utils import project_root, load_default_config, round_values
+from .utils import load_default_config, round_values
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -29,9 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.csv_file:
         csv_path = Path(args.csv_file)
     else:
-        default_dir = config.get("default_input_dir", "data")
-        default_file = config.get("default_input_file", "numbers.csv")
-        csv_path = project_root() / default_dir / default_file
+        from .utils import default_data_path  # local import to avoid cycles in tests
+
+        csv_path = default_data_path(config)
 
     stats = summarize_numbers(load_numbers_from_csv(csv_path))
     digits = int(config.get("round_digits", 2))

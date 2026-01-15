@@ -1,0 +1,11 @@
+{
+  "summary": "Build/test orchestration cleanup completed",
+  "build_entry": "python scripts/build.py",
+  "test_entry": "python run_tests.py",
+  "notes": [
+    "Added build orchestrator that prepares artifacts and runs tests",
+    "run_tests.py prefers pytest with unittest fallback",
+    "Config can be overridden via APP_SETTINGS_PATH environment variable",
+    "Tests cover business logic and build script subprocess path"
+  ]
+}

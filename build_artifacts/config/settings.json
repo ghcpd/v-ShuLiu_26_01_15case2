@@ -1,0 +1,7 @@
+{
+  "default_input_dir": "data",
+  "default_input_file": "sample_numbers.csv",
+  "round_digits": 2,
+  "build_output_dir": "build_artifacts",
+  "environment": "dev"
+}
