@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Optional
 import json
 
 
@@ -24,6 +24,13 @@ def load_default_config() -> dict:
         return {}
     with config_path.open("r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def get_build_output_dir(config: Optional[dict] = None) -> Path:
+    """Return the build output directory from config, defaulting to build_artifacts."""
+    cfg = config or load_default_config()
+    build_dir_name = cfg.get("build_output_dir", "build_artifacts")
+    return project_root() / build_dir_name
 
 
 def round_values(stats: dict, digits: int) -> dict:

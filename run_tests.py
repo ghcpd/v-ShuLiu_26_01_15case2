@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import List, Optional
 
 
 def _run_with_pytest(tests_dir: Path) -> int:
@@ -42,7 +43,7 @@ def _run_with_unittest(tests_dir: Path) -> int:
     return 0 if result.wasSuccessful() else 1
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     root = Path(__file__).resolve().parent
     tests_dir = root / "tests"
 
